@@ -1,103 +1,141 @@
 # BukuKu – Katalog Buku Online
 
-Aplikasi web katalog buku berbasis **React + Vite + React Router**, dengan data dari [Open Library API](https://openlibrary.org/developers/api).
+Aplikasi web katalog buku interaktif berbasis **React + Vite + React Router DOM v6**, menggunakan data dari public API [Open Library](https://openlibrary.org/developers/api).
 
-🔗 **Demo:** _(isi link website InfinityFree kamu)_
+🔗 **Link Website (Live Demo):** _(isi link InfinityFree kamu di sini)_
 
-## Fitur
+---
 
-- Pencarian buku berdasarkan judul/penulis (debounce 500 ms)
-- Filter subjek, sorting (relevan, terbaru, terlama, rating), dan pagination
-- Halaman detail buku (`/buku/:id`)
-- Daftar favorit (Context API + localStorage)
-- Form catatan baca dengan validasi
-- Loading, error (dengan tombol coba lagi), dan empty state
-- Responsif untuk mobile dan desktop
+## 1. Routing dan Navigasi
 
-## Teknologi
+Aplikasi menggunakan **React Router DOM v6** (`BrowserRouter`, `Routes`, `Route`, `Outlet`, `Link`, `NavLink`, `useParams`, `useSearchParams`, `useNavigate`). Seluruh halaman dibungkus dalam **Nested Route** menggunakan `MainLayout` (`Navbar` + `<Outlet />`) sehingga perpindahan halaman berjalan secara *client-side* tanpa *reload* halaman penuh.
 
-React 18 · React Router v6 · Vite · JavaScript · CSS · Fetch API
+| Path | Halaman | Keterangan |
+|---|---|---|
+| `/` | `HomePage` | Halaman utama: hero, pencarian cepat, kategori subjek, rekomendasi buku klasik |
+| `/buku` | `BookListPage` | Katalog buku dengan fitur *search*, *filter* subjek, *sorting*, dan *pagination* |
+| `/buku/:id` | `BookDetailPage` | **Dynamic route** detail buku berdasarkan ID Open Library (contoh: `/buku/OL45804W`) |
+| `/favorit` | `FavoritesPage` | Daftar buku favorit yang disimpan pengguna |
+| `/catatan` | `NotesPage` | Formulir interaktif dan daftar catatan/ulasan bacaan |
+| `*` | `NotFoundPage` | Halaman 404 jika rute tidak ditemukan |
 
-## Menjalankan Proyek
+---
 
-```bash
-npm install
-npm run dev      # mode pengembangan
-npm run build    # build produksi ke folder dist/
-```
+## 2. State Management
 
-## Struktur Folder
+Aplikasi menerapkan 5 jenis *state* sesuai kebutuhan data:
+
+1. **Local State (`useState`)**
+   - Mengatur buka/tutup menu navigasi mobile pada `Navbar`.
+   - Mengatur tombol *"Baca selengkapnya"* pada deskripsi di `BookDetailPage`.
+2. **Global State (`Context API`)**
+   - `FavoriteContext` menyediakan daftar buku favorit (`favorites`) beserta fungsi `addFavorite`, `removeFavorite`, `toggleFavorite`, `isFavorite`, dan `clearFavorites` yang dapat diakses lintas halaman (`BookDetailPage`, `FavoritesPage`, `Navbar`, `NotesPage`) dan disinkronkan ke `localStorage`.
+3. **Server State**
+   - Mengelola data dari API Open Library melalui hook `useBooks` dan `useBookDetail` yang mengembalikan `{ data, loading, error, refetch }` lengkap dengan pembatalan *request* otomatis menggunakan `AbortController`.
+4. **URL State (`useSearchParams`)**
+   - Menyimpan parameter pencarian dan filter langsung di URL: `/buku?q=...&subject=...&sort=...&page=...` sehingga hasil pencarian mudah dibagikan dan terjaga saat menekan tombol *Back* browser.
+5. **Form State (Controlled Components)**
+   - Mengelola nilai input (`name`, `bookTitle`, `note`), status sentuh per kolom (`touched`), dan validasi *real-time* pada komponen `NoteForm`.
+
+---
+
+## 3. API dan Data Fetching
+
+Seluruh pemanggilan API dipisahkan di dalam `src/services/bookService.js` menggunakan `fetch` ke **Open Library Public API** (tanpa API key):
+
+- **Pencarian, Filter, Sort, & Pagination (Server-side):**
+  `GET https://openlibrary.org/search.json?q={query}&subject={subject}&sort={sort}&page={page}&limit=12&fields=...`
+- **Detail Buku:**
+  `GET https://openlibrary.org/works/{id}.json`
+- **Detail Penulis & Rating:**
+  `GET https://openlibrary.org/authors/{id}.json` dan `GET https://openlibrary.org/works/{id}/ratings.json`
+- **Sampul Buku:**
+  `https://covers.openlibrary.org/b/id/{cover_i}-M.jpg` (atau `-L.jpg` di halaman detail; menampilkan sampul placeholder jika tidak tersedia).
+
+Setiap proses *fetching* menangani 3 kondisi UI: **Loading** (`BookGridSkeleton` / `Loading`), **Error** (`ErrorMessage` dengan tombol *Coba lagi*), dan **Empty State** (`EmptyState` saat hasil kosong).
+
+---
+
+## 4. Custom Hooks
+
+Logika aplikasi dipisahkan ke dalam folder `src/hooks/`:
+
+| Custom Hook | Fungsi |
+|---|---|
+| `useFetch` | Hook generik pengambil data API (`data`, `loading`, `error`, `refetch`) dengan `AbortController` |
+| `useBooks` | Mengambil daftar buku berdasarkan parameter `q`, `subject`, `sort`, dan `page` |
+| `useBookDetail` | Mengambil detail buku, penulis, dan rating berdasarkan `id` |
+| `useDebounce` | Menunda perubahan kata kunci pencarian selama 500 ms agar tidak membanjiri permintaan API |
+| `useLocalStorage` | Menyimpan dan membaca state secara persisten di `localStorage` |
+| `useFavorites` | Mengakses `FavoriteContext` untuk pengelolaan buku favorit |
+| `useNotes` | Mengelola penambahan dan penghapusan catatan baca di `localStorage` |
+
+---
+
+## 5. Struktur Folder
+
+Kode menerapkan *separation of concerns* (memisahkan tampilan UI, logika/state, dan akses API):
 
 ```
 src/
-├─ components/   # komponen UI reusable
-├─ pages/        # halaman (Beranda, Jelajahi, Detail, Favorit, Catatan, 404)
-├─ layouts/      # MainLayout (Navbar + Outlet)
-├─ hooks/        # custom hooks
-├─ services/     # akses API Open Library
-└─ context/      # FavoriteContext (global state)
+├─ components/          # Reusable UI components
+│  ├─ BookCard.jsx
+│  ├─ BookCover.jsx
+│  ├─ BookGridSkeleton.jsx
+│  ├─ EmptyState.jsx
+│  ├─ ErrorMessage.jsx
+│  ├─ FavoriteButton.jsx
+│  ├─ Icon.jsx
+│  ├─ Loading.jsx
+│  ├─ Navbar.jsx
+│  ├─ NoteForm.jsx
+│  ├─ NoteList.jsx
+│  ├─ Pagination.jsx
+│  ├─ SearchBar.jsx
+│  ├─ SortSelect.jsx
+│  └─ SubjectFilter.jsx
+├─ context/             # Global state (Context API)
+│  └─ FavoriteContext.jsx
+├─ hooks/               # Custom hooks (logika & state)
+│  ├─ useBookDetail.js
+│  ├─ useBooks.js
+│  ├─ useDebounce.js
+│  ├─ useFavorites.js
+│  ├─ useFetch.js
+│  ├─ useLocalStorage.js
+│  └─ useNotes.js
+├─ layouts/             # Layout pembungkus nested route
+│  └─ MainLayout.jsx
+├─ pages/               # Halaman utama aplikasi
+│  ├─ HomePage.jsx
+│  ├─ BookListPage.jsx
+│  ├─ BookDetailPage.jsx
+│  ├─ FavoritesPage.jsx
+│  ├─ NotesPage.jsx
+│  └─ NotFoundPage.jsx
+├─ services/            # Pemanggilan API & konstanta
+│  ├─ bookService.js
+│  └─ constants.js
+├─ App.jsx              # Konfigurasi routing
+├─ main.jsx             # Entry point React
+└─ index.css            # Stylesheet utama
 ```
 
-## Routing
+---
 
-| Path | Halaman |
-|---|---|
-| `/` | Beranda |
-| `/buku` | Daftar buku (search, filter, sort, pagination) |
-| `/buku/:id` | Detail buku (dynamic route) |
-| `/favorit` | Buku favorit |
-| `/catatan` | Form catatan baca |
-| `*` | 404 |
+## 6. Screenshot Tampilan Aplikasi
 
-Semua route berada di dalam `MainLayout` (nested route dengan `<Outlet />`).
+- **Halaman Utama (Beranda):** `screenshots/halaman-utama.png`
+- **Halaman Detail Data:** `screenshots/detail-buku.png`
+- **Fitur Interaktif (Search, Filter, Sort, Pagination):** `screenshots/fitur-pencarian.png`
+- **Fitur Interaktif (Favorit & Form Catatan):** `screenshots/fitur-catatan.png`
 
-## Komponen, Props, State, dan Event Handling
+---
 
-### Komponen reusable
+## Cara Menjalankan di Lokal
 
-| Komponen | Props | Fungsi |
-|---|---|---|
-| `BookCard` | `book`, `action` | Kartu buku, link ke detail |
-| `BookCover` | `coverId`, `title`, `size` | Sampul buku + placeholder jika kosong |
-| `SearchBar` | `value`, `onChange`, `onSubmit`, `size` | Input pencarian |
-| `SubjectFilter` | `value`, `onChange` | Dropdown filter subjek |
-| `SortSelect` | `value`, `onChange` | Dropdown urutan |
-| `Pagination` | `currentPage`, `totalPages`, `onPageChange` | Navigasi halaman |
-| `FavoriteButton` | `isFavorite`, `onToggle` | Tombol tambah/hapus favorit |
-| `Loading` / `ErrorMessage` / `EmptyState` | `message`, `onRetry`, `title`, `icon` | Status data |
-| `NoteForm` / `NoteList` | `onSubmit` / `notes`, `onRemove` | Form & daftar catatan |
-| `Navbar`, `Icon`, `BookGridSkeleton` | – | Navigasi, ikon SVG, skeleton loading |
-
-### Props
-Data dikirim dari parent ke child. Contoh: `BookListPage` mengirim `book` ke `BookCard`, serta `value` dan fungsi `onChange` ke `SearchBar`, `SubjectFilter`, dan `SortSelect`. Komponen-komponen ini hanya menampilkan data dan memanggil fungsi dari props, sehingga bisa dipakai ulang.
-
-### State
-| Jenis | Implementasi |
-|---|---|
-| Local state | `useState` untuk buka/tutup menu mobile (`Navbar`) dan "baca selengkapnya" (detail) |
-| Global state | `FavoriteContext` + `useFavorites()` untuk daftar favorit |
-| Server state | `useBooks` / `useBookDetail` → `{ data, loading, error, refetch }`, dengan `AbortController` |
-| URL state | `useSearchParams` untuk `?q=&subject=&sort=&page=` |
-| Form state | Controlled input di `NoteForm` (`values`, `touched`) |
-
-### Event handling
-- `onChange` pada input/select → memperbarui state atau URL
-- `onSubmit` pada form → validasi lalu menyimpan catatan (`event.preventDefault()`)
-- `onBlur` pada input form → menampilkan pesan error per field
-- `onClick` → toggle menu, pindah halaman, tambah/hapus favorit, hapus catatan, coba lagi saat error
-
-### Custom hooks
-`useFetch`, `useBooks`, `useBookDetail`, `useDebounce`, `useLocalStorage`, `useFavorites`, `useNotes`
-
-### Separation of concerns
-- **Tampilan:** `components/`, `pages/`
-- **Logika:** `hooks/`, `context/`
-- **Akses API:** `services/bookService.js`
-
-## Screenshot
-
-![Beranda](screenshots/beranda.png)
-![Daftar buku](screenshots/daftar-buku.png)
-![Detail buku](screenshots/detail.png)
-![Favorit](screenshots/favorit.png)
-![Catatan](screenshots/catatan.png)
+```bash
+npm install
+npm run dev      # menjalankan server development
+npm run build    # membuat build produksi di folder dist/
+```
