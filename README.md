@@ -129,8 +129,8 @@ src/
 |:---:|:---:|
 | ![Halaman Utama](screenshots/halaman-utama.png) | ![Detail Buku](screenshots/detail-buku.png) |
 
-| Fitur Pencarian & Filter | Fitur Favorit | Fitur Catatan & Validasi | 
-|:---:|:---:|
+| Fitur Pencarian & Filter | Fitur Favorit | Fitur Catatan & Validasi |
+|:---:|:---:|:---:|
 | ![Fitur Pencarian](screenshots/fitur-pencarian.png) | ![Fitur Favorit](screenshots/fitur-favorit.png) | ![Fitur Catatan](screenshots/fitur-catatan.png) |
 
 ---
