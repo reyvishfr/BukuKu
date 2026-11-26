@@ -125,10 +125,13 @@ src/
 
 ## 6. Screenshot Tampilan Aplikasi
 
-- **Halaman Utama (Beranda):** `screenshots/halaman-utama.png`
-- **Halaman Detail Data:** `screenshots/detail-buku.png`
-- **Fitur Interaktif (Search, Filter, Sort, Pagination):** `screenshots/fitur-pencarian.png`
-- **Fitur Interaktif (Favorit & Form Catatan):** `screenshots/fitur-catatan.png`
+| Halaman Utama | Detail Data Buku |
+|:---:|:---:|
+| ![Halaman Utama](screenshots/halaman-utama.png) | ![Detail Buku](screenshots/detail-buku.png) |
+
+| Fitur Pencarian & Filter | Fitur Favorit | Fitur Catatan & Validasi | 
+|:---:|:---:|
+| ![Fitur Pencarian](screenshots/fitur-pencarian.png) | ![Fitur Favorit](screenshots/fitur-favorit.png) | ![Fitur Catatan](screenshots/fitur-catatan.png) |
 
 ---
 
