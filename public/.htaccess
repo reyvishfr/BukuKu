@@ -1,0 +1,21 @@
+# Konfigurasi Apache (InfinityFree) untuk aplikasi React (SPA)
+# Semua URL yang bukan file/folder asli diarahkan ke index.html,
+# supaya refresh di /buku/OL45804W tidak menghasilkan 404.
+
+Options -MultiViews
+RewriteEngine On
+
+# Lewati file & folder yang benar-benar ada (js, css, gambar)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# Path relatif: tetap bekerja di root domain maupun di subfolder
+RewriteRule . index.html [L]
+
+# Cache aset hasil build (nama file sudah ber-hash)
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 month"
+</IfModule>
