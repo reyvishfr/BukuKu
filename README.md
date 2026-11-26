@@ -2,7 +2,7 @@
 
 Aplikasi web katalog buku interaktif berbasis **React + Vite + React Router DOM v6**, menggunakan data dari public API [Open Library](https://openlibrary.org/developers/api).
 
-🔗 **Link Website (Live Demo):** _(isi link InfinityFree kamu di sini)_
+🔗 **Link Website (Live Demo):** https://bukuku.rf.gd/
 
 ---
 
